@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0E5F5B">
+<link rel="manifest" href="manifest.json">
+<title>نظام التفتيش الميداني</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/tesseract.js/5.1.0/tesseract.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{
+  --teal:#0E5F5B; --teal-dark:#0A4340; --mint:#1FA789; --bg:#F4F8F7; --card:#fff;
+  --ink:#15302D; --sub:#5C7370; --line:#DCE7E4;
+  --green:#178A55; --green-bg:#E1F4EA; --yellow:#B98A00; --yellow-bg:#FFF6DC;
+  --orange:#D2601A; --orange-bg:#FFEBDD; --red:#C22B2B; --red-bg:#FDE4E4;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',Tahoma,Arial,sans-serif;background:var(--bg);color:var(--ink);max-width:520px;margin:0 auto;padding-bottom:60px}
+.hdr{background:linear-gradient(135deg,var(--teal-dark),var(--teal));color:#fff;padding:18px 18px 20px;border-radius:0 0 22px 22px;display:flex;align-items:center;gap:10px}
+.hdr .t1{font-size:12px;opacity:.8}
+.hdr .t2{font-size:19px;font-weight:700}
+.badge{background:#ffffff2e;font-size:11px;font-weight:700;padding:4px 10px;border-radius:999px;margin-inline-start:auto;white-space:nowrap}
+.backbtn{background:#ffffff22;color:#fff;border:none;width:36px;height:36px;border-radius:10px;font-size:18px;cursor:pointer}
+.wrap{padding:16px}
+.btn{border:none;cursor:pointer;font-family:inherit;font-weight:600;border-radius:12px;transition:opacity .15s}
+.btn:disabled{opacity:.45}
+.btn-main{width:100%;background:linear-gradient(135deg,var(--mint),var(--teal));color:#fff;padding:16px;font-size:16px}
+.btn-line{width:100%;background:#fff;color:var(--teal);border:1.5px solid var(--teal);padding:13px;font-size:15px}
+.btn-ghost{width:100%;background:#fff;color:var(--sub);border:1.5px dashed var(--line);padding:11px;font-size:13px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:10px}
+.pill{font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;white-space:nowrap}
+.stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:16px}
+.stat{border-radius:14px;padding:12px 8px;text-align:center}
+.stat .n{font-size:22px;font-weight:700}
+.stat .t{font-size:12px;font-weight:600}
+.dots{display:flex;gap:6px;justify-content:center;margin:16px 0}
+.dot{width:8px;height:8px;border-radius:999px;background:var(--line);transition:width .2s}
+.dot.on{background:var(--mint)}
+.dot.cur{width:26px}
+.cap{display:flex;flex-direction:column;align-items:center;gap:10px;background:#fff;border:2px dashed var(--line);border-radius:18px;padding:26px 16px;cursor:pointer;text-align:center}
+.cap.ok{border-color:var(--green)}
+.cap.fail{border-color:var(--red)}
+.cap .ico{font-size:42px;line-height:1}
+.cap .tt{font-weight:700;font-size:16px}
+.cap .st{font-size:13px;color:var(--sub)}
+.libbtn{display:flex;justify-content:center;align-items:center;gap:8px;margin-top:10px;padding:12px;background:#fff;border:1.5px solid var(--line);border-radius:12px;cursor:pointer;font-weight:600;font-size:14px;color:var(--teal)}
+.flbl{font-size:12px;color:var(--sub);margin-bottom:4px;display:block;font-weight:600}
+.finp{width:100%;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;font-size:14px;background:#fff;color:var(--ink);font-family:inherit;margin-bottom:10px}
+.finp:focus{outline:2px solid var(--mint);border-color:var(--mint)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tgl{flex:1;padding:10px 0;font-size:14px;background:#fff;border:1.5px solid var(--line);border-radius:12px;color:var(--ink);cursor:pointer;font-weight:600}
+.tgl.on-g{background:var(--green);border-color:var(--green);color:#fff}
+.tgl.on-r{background:var(--red);border-color:var(--red);color:#fff}
+.tgl.on-o{background:var(--orange);border-color:var(--orange);color:#fff}
+.navs{display:flex;gap:10px;margin-top:16px}
+.spin{width:26px;height:26px;border:3px solid var(--line);border-top-color:var(--teal);border-radius:50%;animation:sp .8s linear infinite;margin:0 auto}
+@keyframes sp{to{transform:rotate(360deg)}}
+.prog{font-size:12px;color:var(--sub)}
+.toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:999px;font-size:13px;z-index:99;opacity:0;transition:opacity .3s;pointer-events:none;max-width:90%;text-align:center}
+.toast.show{opacity:1}
+.modal{position:fixed;inset:0;background:#0008;display:flex;align-items:center;justify-content:center;z-index:50;padding:20px}
+.mbox{background:#fff;border-radius:18px;padding:22px;width:100%;max-width:380px}
+.net{font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px}
+.hidden{display:none!important}
+hr.sep{border:none;border-top:1px solid var(--line);margin:8px 0}
+</style>
+</head>
+<body>
+
+<div id="app"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ================== الإعدادات — عدّلي السطر التالي فقط ================== */
+const CONFIG = {
+  // رابط تطبيق الويب من Google Apps Script (يبدأ بـ https://script.google.com/macros/s/...)
+  API_URL: "https://script.google.com/macros/s/AKfycbxzv4ZWqtHibWKABP28Y1C8iEXu1uTK7RqtXxr_raeAg-QS0I8xjwcZLR62-0svkbxY7Q/exec",
+  VERSION: "1.0"
+};
+/* ======================================================================== */
+
+const PLATFORMS = [
+  {key:"p1", label:"منصة الإفصاح والشفافية"},
+  {key:"p2", label:"منصة مراقبة المصانع"},
+  {key:"p3", label:"منصة التقييم الذاتي"},
+];
+
+/* ---------- أدوات ---------- */
+const $ = s => document.querySelector(s);
+function toast(msg, ms=2600){ const t=$("#toast"); t.textContent=msg; t.classList.add("show"); setTimeout(()=>t.classList.remove("show"), ms); }
+function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function daysUntil(d){ if(!d) return null; const x=new Date(d+"T00:00:00"); if(isNaN(x)) return null; const n=new Date(); n.setHours(0,0,0,0); return Math.round((x-n)/86400000); }
+function stat(d){
+  const days=daysUntil(d);
+  if(days===null) return {label:"غير محدد", fg:"var(--sub)", bg:"#EEF2F1"};
+  if(days<0) return {label:"منتهي", fg:"var(--red)", bg:"var(--red-bg)"};
+  if(days<=30) return {label:"ينتهي خلال "+days+" يوم", fg:"var(--orange)", bg:"var(--orange-bg)"};
+  if(days<=60) return {label:"ينتهي خلال "+days+" يوم", fg:"var(--yellow)", bg:"var(--yellow-bg)"};
+  return {label:"ساري", fg:"var(--green)", bg:"var(--green-bg)"};
+}
+function pill(d){ const s=stat(d); return `<span class="pill" style="background:${s.bg};color:${s.fg}">${s.label}</span>`; }
+function fmtD(d){ if(!d) return "—"; const x=new Date(d+"T00:00:00"); return isNaN(x)?d:`${x.getDate()}/${x.getMonth()+1}/${x.getFullYear()}`; }
+function platCell(v){ if(!v||!v.registered) return "—"; if(v.registered==="yes") return "مسجلة"; if(v.action==="violation") return "غير مسجلة — تم تحرير مخالفة"; if(v.action==="report") return "غير مسجلة — لديه بلاغ رقم "+(v.reportNumber||"؟"); return "غير مسجلة"; }
+
+/* ---------- التخزين المحلي ---------- */
+function getRecs(){ try{ return JSON.parse(localStorage.getItem("recs")||"[]"); }catch(e){ return []; } }
+function setRecs(r){ localStorage.setItem("recs", JSON.stringify(r)); }
+function getName(){ return localStorage.getItem("inspector")||""; }
+
+/* ---------- القراءة الضوئية (OCR) — تعمل داخل الجهاز بدون إنترنت ---------- */
+let ocrWorker = null, ocrReady = false;
+async function initOCR(onProgress){
+  if(ocrReady) return ocrWorker;
+  ocrWorker = await Tesseract.createWorker(["ara","eng"], 1, {
+    logger: m => { if(m.status==="recognizing text" && onProgress) onProgress(Math.round(m.progress*100)); }
+  });
+  ocrReady = true;
+  return ocrWorker;
+}
+function fileToImage(file){
+  return new Promise((res,rej)=>{
+    const r=new FileReader();
+    r.onload=()=>{ const img=new Image(); img.onload=()=>res(img); img.onerror=()=>rej(new Error("تعذّر فتح الصورة — إذا كانت الكاميرا تصور HEIC غيّري الإعداد إلى الأكثر توافقاً")); img.src=r.result; };
+    r.onerror=()=>rej(new Error("فشل قراءة الملف"));
+    r.readAsDataURL(file);
+  });
+}
+// تجهيز الصورة للقراءة (تكبير التباين + أبيض وأسود) ثم مسحها من الذاكرة
+async function ocrImage(file, onProgress){
+  const img = await fileToImage(file);
+  const maxDim = 1800;
+  const sc = Math.min(1, maxDim/Math.max(img.width,img.height));
+  const c = document.createElement("canvas");
+  c.width = Math.round(img.width*sc); c.height = Math.round(img.height*sc);
+  const ctx = c.getContext("2d");
+  ctx.drawImage(img,0,0,c.width,c.height);
+  // تحويل رمادي + رفع تباين بسيط
+  const d = ctx.getImageData(0,0,c.width,c.height);
+  const px = d.data;
+  for(let i=0;i<px.length;i+=4){
+    let g = px[i]*0.299 + px[i+1]*0.587 + px[i+2]*0.114;
+    g = g<140 ? g*0.75 : Math.min(255, g*1.15);
+    px[i]=px[i+1]=px[i+2]=g;
+  }
+  ctx.putImageData(d,0,0);
+  const w = await initOCR(onProgress);
+  const {data:{text}} = await w.recognize(c);
+  c.width=c.height=1; // مسح الصورة من الذاكرة — لا يتم حفظ أي صورة
+  return text;
+}
+
+/* ---------- استخراج الحقول من النص ---------- */
+function normDate(dd,mm,yy){
+  const D=+dd, M=+mm, Y=+yy;
+  if(!Y||Y<2000||Y>2100||!M||M>12||!D||D>31) return null;
+  return `${Y}-${String(M).padStart(2,"0")}-${String(D).padStart(2,"0")}`;
+}
+function allDates(text){
+  const out=[]; let m;
+  const re=/(\d{1,2})\s*[\/\.\-]\s*(\d{1,2})\s*[\/\.\-]\s*(\d{4})/g;
+  while((m=re.exec(text))){ const d=normDate(m[1],m[2],m[3]); if(d) out.push({date:d, idx:m.index}); }
+  return out;
+}
+function parseSFDA(text){
+  const r={};
+  const cr=text.match(/\b\d{10}\b/); if(cr) r.cr=cr[0];
+  const lic=text.match(/\b[A-Z]{1,3}\s?-\s?\d{4}\s?-\s?[A-Z]{1,3}\s?-\s?\d{3,5}\b/i);
+  if(lic) r.license=lic[0].replace(/\s/g,"").toUpperCase();
+  const ds=allDates(text).map(x=>x.date).sort();
+  if(ds.length>=2){ r.issueDate=ds[0]; r.expiryDate=ds[ds.length-1]; }
+  else if(ds.length===1){ r.expiryDate=ds[0]; }
+  // اسم المنشأة: سطر عربي يحتوي كلمة دالة
+  const lines=text.split(/\n+/).map(l=>l.trim()).filter(l=>l.length>3);
+  let best="";
+  for(const l of lines){
+    if(/[\u0600-\u06FF]/.test(l) && /(شركة|مصنع|مؤسسة|مطعم|مخبز|مستودع)/.test(l)){
+      const clean=l.replace(/[^\u0600-\u06FF\s]/g,"").trim();
+      if(clean.length>best.length) best=clean;
+    }
+  }
+  if(best) r.name=best;
+  if(/مصنع|manufactur/i.test(text)) r.activity="مصنع";
+  return r;
+}
+function parseHACCP(text){
+  const r={};
+  const ct=text.match(/\b(HACCP|ISO\s?\d{4,5}|FSSC\s?\d{4,5}|GMP|BRC)\s*[:\-]?\s*(\d{4})?\b/i);
+  if(ct) r.certType=(ct[1].toUpperCase().replace(/\s/g," ")+(ct[2]?":"+ct[2]:"")).trim();
+  const cn=text.match(/\b[A-Z]{1,3}-[A-Z]{2,6}-\d{4,6}\b/);
+  if(cn) r.certNumber=cn[0];
+  // الجهة المانحة من قائمة الجهات الشائعة
+  const issuers=[["TUV AUSTRIA","TÜV AUSTRIA"],["TÜV","TÜV"],["TUV","TÜV"],["SGS","SGS"],["BUREAU VERITAS","Bureau Veritas"],["INTERTEK","Intertek"],["DNV","DNV"],["LLOYD","Lloyd's Register"],["NSF","NSF"]];
+  const up=text.toUpperCase();
+  for(const [k,v] of issuers){ if(up.includes(k)){ r.certIssuer=v; break; } }
+  // تاريخ الانتهاء: التاريخ الأقرب بعد عبارة valid until وإلا الأحدث
+  const ds=allDates(text);
+  const vu=text.search(/valid\s*until|expiry|صالح(?:ة)?\s*(?:حتى|إلى)/i);
+  if(vu>=0){
+    const after=ds.filter(x=>x.idx>=vu).sort((a,b)=>a.idx-b.idx);
+    if(after.length) r.certExpiry=after[0].date;
+  }
+  if(!r.certExpiry && ds.length) r.certExpiry=ds.map(x=>x.date).sort().pop();
+  return r;
+}
+
+/* ---------- المزامنة مع الجدول السحابي ---------- */
+function flat(rec){
+  return {
+    id:rec.id, createdAt:fmtD((rec.createdAt||"").slice(0,10)), inspector:rec.inspector||"",
+    name:rec.sfda.name||"", cr:rec.sfda.cr||"", license:rec.sfda.license||"", city:rec.sfda.city||"", activity:rec.sfda.activity||"",
+    issueDate:fmtD(rec.sfda.issueDate), expiryDate:fmtD(rec.sfda.expiryDate), licenseStatus:stat(rec.sfda.expiryDate).label,
+    certIssuer:rec.haccp.certIssuer||"", certType:rec.haccp.certType||"", certNumber:rec.haccp.certNumber||"",
+    certExpiry:fmtD(rec.haccp.certExpiry), certStatus:stat(rec.haccp.certExpiry).label,
+    p1:platCell(rec.plats.p1), p2:platCell(rec.plats.p2), p3:platCell(rec.plats.p3)
+  };
+}
+let syncing=false;
+async function syncNow(silent){
+  if(syncing) return;
+  if(!CONFIG.API_URL || CONFIG.API_URL.indexOf("http")!==0){ if(!silent) toast("⚠️ لم يتم ضبط رابط الخادم في الإعدادات"); return; }
+  const recs=getRecs(); const pending=recs.filter(r=>!r.synced);
+  if(!pending.length){ if(!silent) toast("لا توجد بيانات بانتظار الرفع ✅"); return; }
+  if(!navigator.onLine){ if(!silent) toast("لا يوجد اتصال — سيتم الرفع تلقائياً عند توفر الشبكة"); return; }
+  syncing=true; render();
+  try{
+    const res=await fetch(CONFIG.API_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({records:pending.map(flat)})});
+    const d=await res.json();
+    if(d.ok){
+      pending.forEach(p=>p.synced=true); setRecs(recs);
+      toast(`تم رفع ${pending.length} منشأة للسجل المشترك ✅`);
+    } else throw new Error(d.error||"رفض الخادم");
+  }catch(e){ if(!silent) toast("تعذّر الرفع: "+e.message, 3500); }
+  syncing=false; render();
+}
+window.addEventListener("online", ()=>syncNow(true));
+
+/* ---------- تحميل Excel ---------- */
+async function downloadExcel(){
+  let headers=["معرف","تاريخ الإدخال","اسم المفتش","اسم المنشأة","السجل التجاري","رقم الترخيص","المدينة","نشاط المنشأة","تاريخ إصدار الترخيص","تاريخ انتهاء الترخيص","حالة الترخيص","الجهة المانحة (هسب)","نوع شهادة الجودة","رقم الشهادة","تاريخ انتهاء الشهادة","حالة الشهادة","الإفصاح والشفافية","مراقبة المصانع","التقييم الذاتي"];
+  let rows=[], source="";
+  if(navigator.onLine && CONFIG.API_URL.indexOf("http")===0){
+    try{
+      const res=await fetch(CONFIG.API_URL);
+      const d=await res.json();
+      if(d.ok){ headers=d.headers; rows=d.rows; source="السجل المشترك الكامل"; }
+    }catch(e){}
+  }
+  if(!source){
+    rows=getRecs().map(r=>{ const f=flat(r); return [f.id,f.createdAt,f.inspector,f.name,f.cr,f.license,f.city,f.activity,f.issueDate,f.expiryDate,f.licenseStatus,f.certIssuer,f.certType,f.certNumber,f.certExpiry,f.certStatus,f.p1,f.p2,f.p3]; });
+    source="بيانات هذا الجهاز فقط (لا يوجد اتصال بالسجل المشترك)";
+  }
+  if(!rows.length){ toast("لا توجد بيانات للتحميل"); return; }
+  const ws=XLSX.utils.aoa_to_sheet([headers,...rows]);
+  ws["!cols"]=headers.map(()=>({wch:22}));
+  const wb=XLSX.utils.book_new();
+  wb.Workbook={Views:[{RTL:true}]};
+  XLSX.utils.book_append_sheet(wb,ws,"سجل المنشآت");
+  XLSX.writeFile(wb,"سجل_المنشآت.xlsx");
+  toast("تم تحميل الملف — "+source, 3500);
+}
+
+/* ---------- حالة التطبيق ---------- */
+let view="home", step=1, ocrBusy=false, ocrFail="", ocrProg=0;
+let cur=null;
+function newCur(){ return { id:Date.now().toString(36)+Math.random().toString(36).slice(2,7), createdAt:new Date().toISOString(), inspector:getName(), sfda:{}, haccp:{}, plats:{p1:{},p2:{},p3:{}}, sfdaOK:false, haccpOK:false, synced:false }; }
+
+/* ---------- معالجة التصوير ---------- */
+async function handleFile(file, doc){
+  ocrBusy=true; ocrFail=""; ocrProg=0; render();
+  try{
+    const text=await ocrImage(file, p=>{ ocrProg=p; const el=$("#prog"); if(el) el.textContent="جاري القراءة داخل الجهاز... "+p+"%"; });
+    if(doc==="sfda"){
+      const r=parseSFDA(text);
+      cur.sfda=Object.assign({},cur.sfda,r);
+      cur.sfdaOK=true;
+      if(!r.name && !r.cr && !r.license) ocrFail="القراءة ضعيفة — راجعي الحقول وعدّليها يدوياً";
+    } else {
+      const r=parseHACCP(text);
+      cur.haccp=Object.assign({},cur.haccp,r);
+      cur.haccpOK=true;
+      if(!r.certType && !r.certExpiry) ocrFail="القراءة ضعيفة — راجعي الحقول وعدّليها يدوياً";
+    }
+    toast("تم أخذ الصورة بنجاح ✅ راجعي البيانات");
+  }catch(e){ ocrFail=e.message||"خطأ غير متوقع"; }
+  ocrBusy=false; render();
+}
+
+/* ---------- الواجهة ---------- */
+function header(title, back){
+  return `<div class="hdr">
+    ${back?`<button class="backbtn" onclick="goHome()">←</button>`:""}
+    <div><div class="t1">نظام التفتيش الميداني</div><div class="t2">${title}</div></div>
+    <span class="badge">${navigator.onLine?"🟢 متصل":"⚪ بدون شبكة"}</span>
+  </div>`;
+}
+function inp(label,val,onch,type){ return `<label class="flbl">${label}</label><input class="finp" type="${type||"text"}" value="${esc(val)}" onchange="${onch}(this.value)">`; }
+
+function render(){
+  const app=$("#app");
+  if(!getName()){
+    app.innerHTML=header("تسجيل المفتش")+`
+    <div class="wrap"><div class="card">
+      <div style="font-weight:700;margin-bottom:10px">أهلاً بك 👋 — أدخلي اسمك مرة واحدة فقط</div>
+      <div style="font-size:13px;color:var(--sub);margin-bottom:10px">سيظهر الاسم مع كل منشأة تفتشينها في السجل المشترك</div>
+      <input class="finp" id="inspName" placeholder="اسم المفتش">
+      <button class="btn btn-main" onclick="saveName()">ابدأ العمل</button>
+    </div></div>`;
+    return;
+  }
+  if(view==="home") return renderHome(app);
+  return renderWizard(app);
+}
+function saveName(){ const v=$("#inspName").value.trim(); if(!v){ toast("أدخلي الاسم"); return; } localStorage.setItem("inspector",v); render(); }
+function goHome(){ view="home"; render(); }
+
+function renderHome(app){
+  const recs=getRecs();
+  const pend=recs.filter(r=>!r.synced).length;
+  const expd=recs.filter(r=>{const a=stat(r.sfda.expiryDate).label==="منتهي";const b=stat(r.haccp.certExpiry).label==="منتهي";return a||b;}).length;
+  const soon=recs.filter(r=>{const a=stat(r.sfda.expiryDate).label.startsWith("ينتهي");const b=stat(r.haccp.certExpiry).label.startsWith("ينتهي");return a||b;}).length;
+  app.innerHTML=header("سجل المنشآت الغذائية")+`
+  <div class="wrap">
+    <div class="stats">
+      <div class="stat" style="background:#E4F0EE;color:var(--teal)"><div class="n">${recs.length}</div><div class="t">منشأة</div></div>
+      <div class="stat" style="background:var(--orange-bg);color:var(--orange)"><div class="n">${soon}</div><div class="t">قرب الانتهاء</div></div>
+      <div class="stat" style="background:var(--red-bg);color:var(--red)"><div class="n">${expd}</div><div class="t">منتهي</div></div>
+    </div>
+    <button class="btn btn-main" style="margin-bottom:10px" onclick="startNew()">📸 تفتيش منشأة جديدة</button>
+    <button class="btn btn-line" style="margin-bottom:10px" onclick="downloadExcel()">⬇ تحميل السجل كامل (Excel)</button>
+    <button class="btn btn-ghost" style="margin-bottom:16px" onclick="syncNow(false)" ${syncing?"disabled":""}>
+      ${syncing?"جاري الرفع...":(pend?`☁️ رفع ${pend} منشأة بانتظار المزامنة`:"☁️ مزامنة السجل المشترك")}
+    </button>
+    ${recs.length===0?`<div class="card" style="text-align:center;color:var(--sub);padding:40px 20px;border-style:dashed"><div style="font-size:40px;margin-bottom:8px">🗂</div>السجل فارغ — ابدئي أول تفتيش بالضغط على الزر أعلاه</div>`:
+      recs.map((r,i)=>`
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start">
+          <div style="font-weight:700;font-size:15px">${esc(r.sfda.name||"منشأة")}</div>
+          <div style="display:flex;gap:6px;align-items:center">
+            <span class="net" style="background:${r.synced?"var(--green-bg)":"var(--yellow-bg)"};color:${r.synced?"var(--green)":"var(--yellow)"}">${r.synced?"مرفوعة ☁️":"بانتظار الرفع"}</span>
+            <button class="btn" style="background:none;font-size:15px" onclick="delRec(${i})">🗑</button>
+          </div>
+        </div>
+        <div style="font-size:12.5px;color:var(--sub);margin:4px 0 10px">س.ت: ${esc(r.sfda.cr||"—")} • رخصة: ${esc(r.sfda.license||"—")} • ${esc(r.inspector||"")}</div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">
+          <span style="font-size:12px;color:var(--sub)">الترخيص:</span>${pill(r.sfda.expiryDate)}
+          <span style="font-size:12px;color:var(--sub);margin-inline-start:6px">الشهادة:</span>${pill(r.haccp.certExpiry)}
+        </div>
+      </div>`).join("")}
+  </div>`;
+}
+function startNew(){ cur=newCur(); step=1; ocrFail=""; view="wiz"; render(); }
+function delRec(i){ const recs=getRecs(); if(!confirm("حذف هذه المنشأة من هذا الجهاز؟ (لن تُحذف من السجل المشترك إذا سبق رفعها)")) return; recs.splice(i,1); setRecs(recs); render(); }
+
+/* حقول قابلة للتعديل */
+window.sf=(k)=>(v)=>{cur.sfda[k]=v;};
+function bindSF(k){ return `cur.sfda['${k}']=this.value;`; }
+function bindHC(k){ return `cur.haccp['${k}']=this.value;`; }
+
+function capCard(doc, ok, icon, title){
+  const cls=ocrBusy?"":(ok?"ok":(ocrFail?"fail":""));
+  return `
+  <input type="file" accept="image/*" capture="environment" id="cam-${doc}" class="hidden" onchange="pick(this,'${doc}')">
+  <input type="file" accept="image/*" id="lib-${doc}" class="hidden" onchange="pick(this,'${doc}')">
+  <label for="cam-${doc}" class="cap ${cls}">
+    ${ocrBusy?`<div class="spin"></div><div class="prog" id="prog">جاري تجهيز القارئ...</div>`:`<div class="ico">${icon}</div>`}
+    <div class="tt">${title}</div>
+    <div class="st">${ocrBusy?"لا تغلقي الصفحة":(ok?"تم أخذ الصورة بنجاح ✅ — اضغطي لإعادة التصوير":"اضغطي هنا لفتح الكاميرا")}</div>
+    ${ok&&!ocrBusy?`<span class="pill" style="background:var(--green-bg);color:var(--green)">✅ تم أخذ الصورة بنجاح</span>`:""}
+    ${ocrFail&&!ocrBusy?`<span class="pill" style="background:var(--red-bg);color:var(--red);white-space:normal">⚠️ ${esc(ocrFail)}</span>`:""}
+  </label>
+  <label for="lib-${doc}" class="libbtn">🖼 اختيار صورة من مكتبة الصور</label>`;
+}
+function pick(el,doc){ const f=el.files&&el.files[0]; el.value=""; if(f) handleFile(f,doc); }
+
+function dots(){ return `<div class="dots">${[1,2,3,4].map(n=>`<div class="dot ${n<=step?"on":""} ${n===step?"cur":""}"></div>`).join("")}</div>`; }
+function navs(okNext, nextFn){
+  return `<div class="navs">
+    <button class="btn" style="flex:1;background:#fff;border:1.5px solid var(--line);color:var(--sub);padding:13px" onclick="${step===1?"goHome()":"prevStep()"}">${step===1?"إلغاء":"→ السابق"}</button>
+    <button class="btn" style="flex:2;background:var(--teal);color:#fff;padding:13px;font-size:15px" ${okNext?"":"disabled"} onclick="${nextFn}">التالي ←</button>
+  </div>`;
+}
+function prevStep(){ step--; ocrFail=""; render(); }
+function nextStep(){ step++; ocrFail=""; render(); }
+
+function tgl(cond, cls, on, txt){ return `<button class="tgl ${cond?cls:""}" onclick="${on}">${txt}</button>`; }
+window.setPlat=(k,field,val)=>{ const p=cur.plats[k]; p[field]=val; if(field==="registered"&&val==="yes"){p.action=null;p.reportNumber="";} if(field==="action"&&val==="violation"){p.reportNumber="";} render(); };
+window.setRep=(k,v)=>{ cur.plats[k].reportNumber=v; };
+function platsValid(){ return PLATFORMS.every(p=>{ const v=cur.plats[p.key]; if(v.registered==="yes") return true; if(v.registered==="no"){ if(v.action==="violation") return true; if(v.action==="report") return (v.reportNumber||"").trim().length>0; } return false; }); }
+
+function renderWizard(app){
+  const titles={1:"١ — ترخيص الهيئة (SFDA)",2:"٢ — شهادة الجودة (هسب)",3:"٣ — التسجيل في المنصات",4:"٤ — المراجعة والحفظ"};
+  let body="";
+  if(step===1){
+    body=capCard("sfda",cur.sfdaOK,"📄","تصوير ترخيص الهيئة");
+    if(cur.sfdaOK&&!ocrBusy){
+      const s=cur.sfda;
+      body+=`<div class="card" style="margin-top:14px">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><b style="font-size:14px">راجعي البيانات وصحّحي أي حقل</b>${pill(s.expiryDate)}</div>
+        ${inp("اسم المنشأة",s.name||"", "", "text").replace('onchange=""',`onchange="${bindSF("name")}"`)}
+        ${inp("السجل التجاري",s.cr||"","").replace('onchange=""',`onchange="${bindSF("cr")}"`)}
+        ${inp("رقم الترخيص",s.license||"","").replace('onchange=""',`onchange="${bindSF("license")}"`)}
+        <div class="row2">
+          <div>${inp("تاريخ الإصدار",s.issueDate||"","","date").replace('onchange=""',`onchange="${bindSF("issueDate")}"`)}</div>
+          <div>${inp("تاريخ الانتهاء",s.expiryDate||"","","date").replace('onchange=""',`onchange="${bindSF("expiryDate")}"`).replace('onchange=','onblur="render()" onchange=')}</div>
+        </div>
+        ${inp("نشاط المنشأة",s.activity||"","").replace('onchange=""',`onchange="${bindSF("activity")}"`)}
+        ${inp("المدينة",s.city||"","").replace('onchange=""',`onchange="${bindSF("city")}"`)}
+      </div>`;
+    }
+    body+=navs(cur.sfdaOK&&!ocrBusy,"nextStep()");
+  }
+  if(step===2){
+    body=capCard("haccp",cur.haccpOK,"🏅","تصوير شهادة الجودة (هسب)");
+    if(cur.haccpOK&&!ocrBusy){
+      const h=cur.haccp;
+      body+=`<div class="card" style="margin-top:14px">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><b style="font-size:14px">راجعي البيانات وصحّحي أي حقل</b>${pill(h.certExpiry)}</div>
+        ${inp("الجهة المانحة",h.certIssuer||"","").replace('onchange=""',`onchange="${bindHC("certIssuer")}"`)}
+        ${inp("نوع شهادة الجودة",h.certType||"","").replace('onchange=""',`onchange="${bindHC("certType")}"`)}
+        ${inp("رقم الشهادة",h.certNumber||"","").replace('onchange=""',`onchange="${bindHC("certNumber")}"`)}
+        ${inp("تاريخ انتهاء الشهادة",h.certExpiry||"","","date").replace('onchange=""',`onchange="${bindHC("certExpiry")}"`)}
+      </div>`;
+    }
+    body+=navs(cur.haccpOK&&!ocrBusy,"nextStep()");
+  }
+  if(step===3){
+    body=PLATFORMS.map(p=>{
+      const v=cur.plats[p.key];
+      return `<div class="card">
+        <div style="font-weight:700;font-size:15px;margin-bottom:10px">هل المنشأة مسجلة في ${p.label}؟</div>
+        <div style="display:flex;gap:8px">
+          ${tgl(v.registered==="yes","on-g",`setPlat('${p.key}','registered','yes')`,"نعم ✓")}
+          ${tgl(v.registered==="no","on-r",`setPlat('${p.key}','registered','no')`,"لا ✗")}
+        </div>
+        ${v.registered==="no"?`
+        <div style="margin-top:12px;background:var(--red-bg);border-radius:12px;padding:12px">
+          <div style="font-size:13px;font-weight:700;color:var(--red);margin-bottom:8px">غير مسجلة — اختاري الإجراء:</div>
+          <div style="display:flex;gap:8px">
+            ${tgl(v.action==="violation","on-r",`setPlat('${p.key}','action','violation')`,"تم تحرير مخالفة")}
+            ${tgl(v.action==="report","on-o",`setPlat('${p.key}','action','report')`,"لديه بلاغ")}
+          </div>
+          ${v.action==="report"?`<label class="flbl" style="margin-top:10px">رقم البلاغ (إلزامي)</label><input class="finp" style="margin-bottom:0" value="${esc(v.reportNumber||"")}" placeholder="أدخلي رقم البلاغ" onchange="setRep('${p.key}',this.value)">`:""}
+        </div>`:""}
+      </div>`;
+    }).join("");
+    if(!platsValid()) body+=`<div style="font-size:12.5px;color:var(--sub);text-align:center;margin-top:4px">أجيبي على جميع الأسئلة (وأدخلي رقم البلاغ إن وجد) للمتابعة</div>`;
+    body+=navs(platsValid(),"nextStep()");
+  }
+  if(step===4){
+    const s=cur.sfda,h=cur.haccp;
+    body=`<div class="card">
+      <div style="font-weight:700;font-size:16px">${esc(s.name||"—")}</div>
+      <div style="font-size:13px;color:var(--sub);margin:4px 0 12px">س.ت: ${esc(s.cr||"—")} • رخصة: ${esc(s.license||"—")} • المفتش: ${esc(cur.inspector)}</div>
+      <div style="display:flex;flex-direction:column;gap:8px;font-size:13.5px">
+        <div style="display:flex;justify-content:space-between;align-items:center"><span>انتهاء الترخيص: ${fmtD(s.expiryDate)}</span>${pill(s.expiryDate)}</div>
+        <div style="display:flex;justify-content:space-between;align-items:center"><span>انتهاء الشهادة (${esc(h.certType||"—")}): ${fmtD(h.certExpiry)}</span>${pill(h.certExpiry)}</div>
+        <hr class="sep">
+        ${PLATFORMS.map(p=>`<div style="display:flex;justify-content:space-between;gap:8px"><span style="color:var(--sub)">${p.label}</span><b style="color:${cur.plats[p.key].registered==="yes"?"var(--green)":"var(--red)"};text-align:left">${platCell(cur.plats[p.key])}</b></div>`).join("")}
+      </div>
+    </div>
+    <button class="btn btn-main" onclick="saveCur()">💾 حفظ المنشأة</button>
+    <div style="font-size:12px;color:var(--sub);text-align:center;margin-top:8px">تُحفظ في جهازك فوراً وتُرفع للسجل المشترك تلقائياً عند توفر الشبكة</div>
+    <div class="navs"><button class="btn" style="flex:1;background:#fff;border:1.5px solid var(--line);color:var(--sub);padding:13px" onclick="prevStep()">→ السابق</button></div>`;
+  }
+  app.innerHTML=header(titles[step],true)+dots()+`<div class="wrap" style="padding-top:0">${body}</div>`;
+}
+function saveCur(){
+  const recs=getRecs(); recs.unshift(cur); setRecs(recs);
+  toast("تم حفظ المنشأة ✅");
+  view="home"; render();
+  syncNow(true);
+}
+
+/* ---------- تسجيل العمل بدون إنترنت ---------- */
+if("serviceWorker" in navigator){ navigator.serviceWorker.register("sw.js").catch(()=>{}); }
+window.addEventListener("offline",render);
+window.addEventListener("online",render);
+render();
+// تهيئة القارئ مسبقاً في الخلفية أثناء توفر النت حتى يكون جاهزاً للعمل بدون شبكة
+if(navigator.onLine) setTimeout(()=>{ initOCR().catch(()=>{}); }, 1500);
+</script>
+</body>
+</html>
