@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0E5F5B">
 <link rel="manifest" href="manifest.json">
-<title>نظام التفتيش الميداني</title>
+<title>بيانات الترخيص وشهادة الجودة</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/tesseract.js/5.1.0/tesseract.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
@@ -121,7 +121,7 @@ async function initOCR(onProgress){
 function fileToImage(file){
   return new Promise((res,rej)=>{
     const r=new FileReader();
-    r.onload=()=>{ const img=new Image(); img.onload=()=>res(img); img.onerror=()=>rej(new Error("تعذّر فتح الصورة — إذا كانت الكاميرا تصور HEIC غيّري الإعداد إلى الأكثر توافقاً")); img.src=r.result; };
+    r.onload=()=>{ const img=new Image(); img.onload=()=>res(img); img.onerror=()=>rej(new Error("تعذّر فتح الصورة — إذا كانت الكاميرا تصور HEIC غيّر الإعداد إلى الأكثر توافقاً")); img.src=r.result; };
     r.onerror=()=>rej(new Error("فشل قراءة الملف"));
     r.readAsDataURL(file);
   });
@@ -274,14 +274,14 @@ async function handleFile(file, doc){
       const r=parseSFDA(text);
       cur.sfda=Object.assign({},cur.sfda,r);
       cur.sfdaOK=true;
-      if(!r.name && !r.cr && !r.license) ocrFail="القراءة ضعيفة — راجعي الحقول وعدّليها يدوياً";
+      if(!r.name && !r.cr && !r.license) ocrFail="القراءة ضعيفة — راجع الحقول وعدّلها يدوياً";
     } else {
       const r=parseHACCP(text);
       cur.haccp=Object.assign({},cur.haccp,r);
       cur.haccpOK=true;
-      if(!r.certType && !r.certExpiry) ocrFail="القراءة ضعيفة — راجعي الحقول وعدّليها يدوياً";
+      if(!r.certType && !r.certExpiry) ocrFail="القراءة ضعيفة — راجع الحقول وعدّلها يدوياً";
     }
-    toast("تم أخذ الصورة بنجاح ✅ راجعي البيانات");
+    toast("تم أخذ الصورة بنجاح ✅ راجع البيانات");
   }catch(e){ ocrFail=e.message||"خطأ غير متوقع"; }
   ocrBusy=false; render();
 }
@@ -290,19 +290,19 @@ async function handleFile(file, doc){
 function header(title, back){
   return `<div class="hdr">
     ${back?`<button class="backbtn" onclick="goHome()">←</button>`:""}
-    <div><div class="t1">نظام التفتيش الميداني</div><div class="t2">${title}</div></div>
+    <div>${back?`<div class="t1">بيانات الترخيص وشهادة الجودة</div>`:""}<div class="t2">${title}</div></div>
     <span class="badge">${navigator.onLine?"🟢 متصل":"⚪ بدون شبكة"}</span>
   </div>`;
 }
-function inp(label,val,onch,type){ return `<label class="flbl">${label}</label><input class="finp" type="${type||"text"}" value="${esc(val)}" onchange="${onch}(this.value)">`; }
+function inp(label,val,binding,type){ return `<label class="flbl">${label}</label><input class="finp" type="${type||"text"}" value="${esc(val)}" onchange="${binding}">`; }
 
 function render(){
   const app=$("#app");
   if(!getName()){
     app.innerHTML=header("تسجيل المفتش")+`
     <div class="wrap"><div class="card">
-      <div style="font-weight:700;margin-bottom:10px">أهلاً بك 👋 — أدخلي اسمك مرة واحدة فقط</div>
-      <div style="font-size:13px;color:var(--sub);margin-bottom:10px">سيظهر الاسم مع كل منشأة تفتشينها في السجل المشترك</div>
+      <div style="font-weight:700;margin-bottom:10px">أهلاً بك 👋 — أدخل اسمك مرة واحدة فقط</div>
+      <div style="font-size:13px;color:var(--sub);margin-bottom:10px">سيظهر الاسم مع كل منشأة يتم تفتيشها في السجل المشترك</div>
       <input class="finp" id="inspName" placeholder="اسم المفتش">
       <button class="btn btn-main" onclick="saveName()">ابدأ العمل</button>
     </div></div>`;
@@ -311,7 +311,7 @@ function render(){
   if(view==="home") return renderHome(app);
   return renderWizard(app);
 }
-function saveName(){ const v=$("#inspName").value.trim(); if(!v){ toast("أدخلي الاسم"); return; } localStorage.setItem("inspector",v); render(); }
+function saveName(){ const v=$("#inspName").value.trim(); if(!v){ toast("أدخل الاسم"); return; } localStorage.setItem("inspector",v); render(); }
 function goHome(){ view="home"; render(); }
 
 function renderHome(app){
@@ -319,19 +319,19 @@ function renderHome(app){
   const pend=recs.filter(r=>!r.synced).length;
   const expd=recs.filter(r=>{const a=stat(r.sfda.expiryDate).label==="منتهي";const b=stat(r.haccp.certExpiry).label==="منتهي";return a||b;}).length;
   const soon=recs.filter(r=>{const a=stat(r.sfda.expiryDate).label.startsWith("ينتهي");const b=stat(r.haccp.certExpiry).label.startsWith("ينتهي");return a||b;}).length;
-  app.innerHTML=header("سجل المنشآت الغذائية")+`
+  app.innerHTML=header("بيانات الترخيص وشهادة الجودة")+`
   <div class="wrap">
     <div class="stats">
       <div class="stat" style="background:#E4F0EE;color:var(--teal)"><div class="n">${recs.length}</div><div class="t">منشأة</div></div>
       <div class="stat" style="background:var(--orange-bg);color:var(--orange)"><div class="n">${soon}</div><div class="t">قرب الانتهاء</div></div>
       <div class="stat" style="background:var(--red-bg);color:var(--red)"><div class="n">${expd}</div><div class="t">منتهي</div></div>
     </div>
-    <button class="btn btn-main" style="margin-bottom:10px" onclick="startNew()">📸 تفتيش منشأة جديدة</button>
+    <button class="btn btn-main" style="margin-bottom:10px" onclick="startNew()">📸 تفتيش منشأة</button>
     <button class="btn btn-line" style="margin-bottom:10px" onclick="downloadExcel()">⬇ تحميل السجل كامل (Excel)</button>
     <button class="btn btn-ghost" style="margin-bottom:16px" onclick="syncNow(false)" ${syncing?"disabled":""}>
       ${syncing?"جاري الرفع...":(pend?`☁️ رفع ${pend} منشأة بانتظار المزامنة`:"☁️ مزامنة السجل المشترك")}
     </button>
-    ${recs.length===0?`<div class="card" style="text-align:center;color:var(--sub);padding:40px 20px;border-style:dashed"><div style="font-size:40px;margin-bottom:8px">🗂</div>السجل فارغ — ابدئي أول تفتيش بالضغط على الزر أعلاه</div>`:
+    ${recs.length===0?`<div class="card" style="text-align:center;color:var(--sub);padding:40px 20px;border-style:dashed"><div style="font-size:40px;margin-bottom:8px">🗂</div>السجل فارغ — ابدأ أول تفتيش بالضغط على الزر أعلاه</div>`:
       recs.map((r,i)=>`
       <div class="card">
         <div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start">
@@ -365,7 +365,7 @@ function capCard(doc, ok, icon, title){
   <label for="cam-${doc}" class="cap ${cls}">
     ${ocrBusy?`<div class="spin"></div><div class="prog" id="prog">جاري تجهيز القارئ...</div>`:`<div class="ico">${icon}</div>`}
     <div class="tt">${title}</div>
-    <div class="st">${ocrBusy?"لا تغلقي الصفحة":(ok?"تم أخذ الصورة بنجاح ✅ — اضغطي لإعادة التصوير":"اضغطي هنا لفتح الكاميرا")}</div>
+    <div class="st">${ocrBusy?"لا تغلق الصفحة":(ok?"تم أخذ الصورة بنجاح ✅ — اضغط لإعادة التصوير":"اضغط هنا لفتح الكاميرا")}</div>
     ${ok&&!ocrBusy?`<span class="pill" style="background:var(--green-bg);color:var(--green)">✅ تم أخذ الصورة بنجاح</span>`:""}
     ${ocrFail&&!ocrBusy?`<span class="pill" style="background:var(--red-bg);color:var(--red);white-space:normal">⚠️ ${esc(ocrFail)}</span>`:""}
   </label>
@@ -396,16 +396,16 @@ function renderWizard(app){
     if(cur.sfdaOK&&!ocrBusy){
       const s=cur.sfda;
       body+=`<div class="card" style="margin-top:14px">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><b style="font-size:14px">راجعي البيانات وصحّحي أي حقل</b>${pill(s.expiryDate)}</div>
-        ${inp("اسم المنشأة",s.name||"", "", "text").replace('onchange=""',`onchange="${bindSF("name")}"`)}
-        ${inp("السجل التجاري",s.cr||"","").replace('onchange=""',`onchange="${bindSF("cr")}"`)}
-        ${inp("رقم الترخيص",s.license||"","").replace('onchange=""',`onchange="${bindSF("license")}"`)}
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><b style="font-size:14px">راجع البيانات وصحّح أي حقل</b>${pill(s.expiryDate)}</div>
+        ${inp("اسم المنشأة",s.name||"",bindSF("name"))}
+        ${inp("السجل التجاري",s.cr||"",bindSF("cr"))}
+        ${inp("رقم الترخيص",s.license||"",bindSF("license"))}
         <div class="row2">
-          <div>${inp("تاريخ الإصدار",s.issueDate||"","","date").replace('onchange=""',`onchange="${bindSF("issueDate")}"`)}</div>
-          <div>${inp("تاريخ الانتهاء",s.expiryDate||"","","date").replace('onchange=""',`onchange="${bindSF("expiryDate")}"`).replace('onchange=','onblur="render()" onchange=')}</div>
+          <div>${inp("تاريخ الإصدار",s.issueDate||"",bindSF("issueDate"),"date")}</div>
+          <div>${inp("تاريخ الانتهاء",s.expiryDate||"",bindSF("expiryDate")+"render();","date")}</div>
         </div>
-        ${inp("نشاط المنشأة",s.activity||"","").replace('onchange=""',`onchange="${bindSF("activity")}"`)}
-        ${inp("المدينة",s.city||"","").replace('onchange=""',`onchange="${bindSF("city")}"`)}
+        ${inp("نشاط المنشأة",s.activity||"",bindSF("activity"))}
+        ${inp("المدينة",s.city||"",bindSF("city"))}
       </div>`;
     }
     body+=navs(cur.sfdaOK&&!ocrBusy,"nextStep()");
@@ -415,11 +415,11 @@ function renderWizard(app){
     if(cur.haccpOK&&!ocrBusy){
       const h=cur.haccp;
       body+=`<div class="card" style="margin-top:14px">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><b style="font-size:14px">راجعي البيانات وصحّحي أي حقل</b>${pill(h.certExpiry)}</div>
-        ${inp("الجهة المانحة",h.certIssuer||"","").replace('onchange=""',`onchange="${bindHC("certIssuer")}"`)}
-        ${inp("نوع شهادة الجودة",h.certType||"","").replace('onchange=""',`onchange="${bindHC("certType")}"`)}
-        ${inp("رقم الشهادة",h.certNumber||"","").replace('onchange=""',`onchange="${bindHC("certNumber")}"`)}
-        ${inp("تاريخ انتهاء الشهادة",h.certExpiry||"","","date").replace('onchange=""',`onchange="${bindHC("certExpiry")}"`)}
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><b style="font-size:14px">راجع البيانات وصحّح أي حقل</b>${pill(h.certExpiry)}</div>
+        ${inp("الجهة المانحة",h.certIssuer||"",bindHC("certIssuer"))}
+        ${inp("نوع شهادة الجودة",h.certType||"",bindHC("certType"))}
+        ${inp("رقم الشهادة",h.certNumber||"",bindHC("certNumber"))}
+        ${inp("تاريخ انتهاء الشهادة",h.certExpiry||"",bindHC("certExpiry")+"render();","date")}
       </div>`;
     }
     body+=navs(cur.haccpOK&&!ocrBusy,"nextStep()");
@@ -435,16 +435,16 @@ function renderWizard(app){
         </div>
         ${v.registered==="no"?`
         <div style="margin-top:12px;background:var(--red-bg);border-radius:12px;padding:12px">
-          <div style="font-size:13px;font-weight:700;color:var(--red);margin-bottom:8px">غير مسجلة — اختاري الإجراء:</div>
+          <div style="font-size:13px;font-weight:700;color:var(--red);margin-bottom:8px">غير مسجلة — اختر الإجراء:</div>
           <div style="display:flex;gap:8px">
             ${tgl(v.action==="violation","on-r",`setPlat('${p.key}','action','violation')`,"تم تحرير مخالفة")}
             ${tgl(v.action==="report","on-o",`setPlat('${p.key}','action','report')`,"لديه بلاغ")}
           </div>
-          ${v.action==="report"?`<label class="flbl" style="margin-top:10px">رقم البلاغ (إلزامي)</label><input class="finp" style="margin-bottom:0" value="${esc(v.reportNumber||"")}" placeholder="أدخلي رقم البلاغ" onchange="setRep('${p.key}',this.value)">`:""}
+          ${v.action==="report"?`<label class="flbl" style="margin-top:10px">رقم البلاغ (إلزامي)</label><input class="finp" style="margin-bottom:0" value="${esc(v.reportNumber||"")}" placeholder="أدخل رقم البلاغ" onchange="setRep('${p.key}',this.value)">`:""}
         </div>`:""}
       </div>`;
     }).join("");
-    if(!platsValid()) body+=`<div style="font-size:12.5px;color:var(--sub);text-align:center;margin-top:4px">أجيبي على جميع الأسئلة (وأدخلي رقم البلاغ إن وجد) للمتابعة</div>`;
+    if(!platsValid()) body+=`<div style="font-size:12.5px;color:var(--sub);text-align:center;margin-top:4px">أجب على جميع الأسئلة (وأدخل رقم البلاغ إن وجد) للمتابعة</div>`;
     body+=navs(platsValid(),"nextStep()");
   }
   if(step===4){
